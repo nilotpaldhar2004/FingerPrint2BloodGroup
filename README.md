@@ -88,7 +88,7 @@ The runtime also requires `blood_group_resnet50_best.pth` and `blood_group_class
 
 ```bash
 # Clone
- git clone https://github.com/nilotpaldhar2004/FingerPrint2BloodGroup.git
+git clone https://github.com/nilotpaldhar2004/FingerPrint2BloodGroup.git
 cd FingerPrint2BloodGroup
 
 # Install dependencies
