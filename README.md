@@ -9,7 +9,7 @@ pinned: false
 
 # 🩸 FingerPrint2BloodGroup
 
-> **Research Demo** — Predicting blood group from fingerprint images using Transfer Learning (ResNet-50).
+> **Research Demo** — Predicting blood group from fingerprint images using a ResNet-50 model.
 
 [![HuggingFace Space](https://img.shields.io/badge/🤗%20HuggingFace-Space-blue)](https://huggingface.co/spaces/nilotpaldhar2004/fingerprint-blood-group)
 [![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python)](https://www.python.org/)
@@ -21,7 +21,7 @@ pinned: false
 ## ⚠️ Disclaimer
 
 This project is a **research and portfolio demonstration only**.  
-Current validation accuracy is **~87.22%** (test: 87.00%) — while this is strong performance, this model is **not suitable for clinical or diagnostic use**. Do not make any medical decisions based on its output.
+Current validation accuracy is **~87.22%** (test: 87.00%). This model is **not suitable for clinical or diagnostic use**. Do not make any medical decisions based on its output.
 
 ---
 
@@ -37,17 +37,15 @@ Upload a fingerprint image → the model predicts the corresponding blood group 
 
 ## 🏗️ Model Architecture
 
-| Component     | Detail                              |
-|---------------|-------------------------------------|
-| Backbone      | ResNet-50 (ImageNet pretrained)     |
-| Backbone      | Frozen (feature extractor only)     |
-| FC Head       | 2048 → 1024 → 512 → 128 → 8        |
-| Activations   | ReLU + Dropout (0.3, 0.2)           |
-| Loss          | CrossEntropyLoss                    |
-| Optimizer     | Adam (lr=0.0001)                    |
-| Input size    | 448 × 448 × 3                       |
-| FC Head       | 2048 → 1024 → BN → 512 → 128 → 64 → 8 |
-| Dropout       | 0.4, 0.2, 0.1                       |
+| Component | Detail |
+|-----------|--------|
+| Backbone | ResNet-50 |
+| Fine-tuning | `layer3` and `layer4` are trainable; earlier backbone layers are frozen |
+| Classifier | 2048 → 1024 → 512 → 128 → 64 → 8 |
+| Classifier details | Batch normalization after 1024; ReLU activations; dropout rates 0.4, 0.2, and 0.1 |
+| Loss | CrossEntropyLoss |
+| Optimizer | Adam (lr=0.0001) |
+| Input size | 448 × 448 × 3 |
 
 ---
 
@@ -69,20 +67,20 @@ Training set: 4200 samples | Val: 900 | Test: 900 | Batch: 32 | Early stop: epoc
 ## 🗂️ Project Structure
 
 ```
-fingerprint-blood-group/
-│
-├── main.py                        # FastAPI backend + Grad-CAM logic
-├── static/
-│   └── index.html                 # Frontend UI
-├── blood_group_resnet50_best.pth  # Trained model weights
-├── blood_group_classes.npy        # Label encoder classes
+FingerPrint2BloodGroup/
+├── main.py
+├── index.html
 ├── requirements.txt
 ├── Dockerfile
+├── Finger Print Based Blood group.ipynb
+├── LICENSE
 ├── .gitignore
 └── .github/
     └── workflows/
-        └── deploy_to_hf.yml       # GitHub Actions → HF Space auto-deploy
+        └── deploy_to_hf.yml
 ```
+
+The runtime also requires `blood_group_resnet50_best.pth` and `blood_group_classes.npy` in the repository root. These files are not included in this repository by default.
 
 ---
 
@@ -90,44 +88,42 @@ fingerprint-blood-group/
 
 ```bash
 # Clone
-git clone https://github.com/YOUR_GITHUB_USERNAME/fingerprint-blood-group.git
-cd fingerprint-blood-group
+ git clone https://github.com/nilotpaldhar2004/FingerPrint2BloodGroup.git
+cd FingerPrint2BloodGroup
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Place model files in root directory:
-#   blood_group_resnet50_best.pth
-#   blood_group_classes.npy
+# Place blood_group_resnet50_best.pth and blood_group_classes.npy in the repository root
 
 # Run
 uvicorn main:app --reload --port 8000
 
-# Open browser
-# http://localhost:8000
+# Open http://localhost:8000
 ```
 
 ---
 
 ## 🐳 Docker
 
+The model files must be present in the repository root before building the image; the Dockerfile copies both files into the image.
+
 ```bash
 docker build -t fingerprint-blood-group .
 docker run -p 7860:7860 fingerprint-blood-group
-# Open: http://localhost:7860
+# Open http://localhost:7860
 ```
 
 ---
 
-## ☁️ Deploy to HuggingFace Space
+## ☁️ Deploy to Hugging Face Space
 
-1. Create a new Space on HuggingFace: `fingerprint-blood-group` with **Docker** SDK
-2. Add these GitHub Secrets to your repository:
-   - `HF_TOKEN` → your HuggingFace write token
-   - `HF_USERNAME` → your HuggingFace username
-3. Push to `main` branch — GitHub Actions handles the rest automatically
+1. Create the `nilotpaldhar2004/fingerprint-blood-group` Space with the **Docker** SDK.
+2. Add the `HF_TOKEN` GitHub Actions secret with a Hugging Face write token.
+3. Ensure both model files are available in the GitHub checkout before the workflow runs. The Dockerfile requires them, and `.gitignore` excludes `*.pth` and `*.npy`; use Git LFS or update the workflow to retrieve the files as artifacts.
+4. Push to `main` or run the `Sync to HuggingFace Space` workflow manually.
 
-> **Important:** Model weight files (`.pth`, `.npy`) are in `.gitignore`. Upload them manually to your HF Space via the web UI or use [Git LFS](https://git-lfs.github.com/).
+The workflow currently pushes the GitHub `main` branch to the Space. Uploading model files only through the Hugging Face web UI is not sufficient for this workflow, because a later push mirrors the GitHub branch to the Space.
 
 ---
 
@@ -136,14 +132,14 @@ docker run -p 7860:7860 fingerprint-blood-group
 - **Backend:** FastAPI, PyTorch, torchvision, OpenCV
 - **Frontend:** Vanilla HTML/CSS/JS (no framework)
 - **Explainability:** Grad-CAM on `layer4[-1]` of ResNet-50
-- **Deployment:** Docker · HuggingFace Spaces · GitHub Actions
+- **Deployment:** Docker · Hugging Face Spaces · GitHub Actions
 
 ---
 
 ## 👤 Author
 
-**Nilotpal** — CS | AI/ML 
-[HuggingFace](https://huggingface.co/nilotpaldhar2004) · [GitHub](https://github.com/nilotpaldhar2004)
+**Nilotpal** — CS | AI/ML  
+[Hugging Face](https://huggingface.co/nilotpaldhar2004) · [GitHub](https://github.com/nilotpaldhar2004)
 
 ---
 
